@@ -13,10 +13,8 @@ class TestAPIRecommandation(unittest.TestCase):
         reponse = self.client.get("/")
 
         self.assertEqual(reponse.status_code, 200)
-        self.assertIn(
-            "API de recommandation musicale opérationnelle",
-            reponse.get_json()["message"]
-        )
+        self.assertIn("text/html", reponse.content_type)
+        self.assertIn(b"MelodyMatch", reponse.data)
 
     def test_profil_valide(self):
         donnees = {

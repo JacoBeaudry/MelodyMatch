@@ -15,6 +15,8 @@ def charger_modele():
 
     artefact = joblib.load(chemin_modele)
 
+
+
     print("Modèle KNN User-User chargé avec succès.")
 
     return artefact
