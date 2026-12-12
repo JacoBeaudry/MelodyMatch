@@ -47,3 +47,6 @@ postman/
 
 # Logs
 *.log
+
+# Sauvegardes locales
+sauvegarde_locale/
