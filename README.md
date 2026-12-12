@@ -4,22 +4,22 @@
 
 Ce projet consiste à développer un système de recommandation musicale basé sur les habitudes d'écoute des utilisateurs.
 
-Le système utilise un modèle de Machine Learning afin de trouver des utilisateurs ayant des goûts musicaux similaires et de recommander des chansons susceptibles d'intéresser un utilisateur.
+Le système utilise un modèle de Machine Learning afin de trouver des utilisateurs ayant des goûts musicaux similaires et de recommander des chansons qui pourraient les intéresser.
 
 Le modèle retenu est **KNN User-User**, avec `k=50`.
 
 ## 2. Technologies utilisées
 
-- **Python** : développement et traitement des données
+- **Python** : développement du projet et traitement des données
 - **Pandas / NumPy** : manipulation des données
 - **Scikit-learn** : entraînement du modèle KNN
 - **SciPy** : gestion des matrices creuses
 - **Joblib** : sauvegarde et chargement du modèle
-- **MLflow** : suivi des expériences et traçabilité du modèle
-- **Flask** : développement de l'API REST
+- **MLflow** : suivi des expériences
+- **Flask** : développement de l'API
 - **Gunicorn** : serveur WSGI
 - **Docker** : conteneurisation de l'application
-- **Postman** : validation des endpoints de l'API
+- **Postman** : tests de l'API
 
 ## 3. Structure du projet
 
@@ -29,14 +29,20 @@ projet-musical-IA/
 ├── app/
 │   ├── models/
 │   │   └── knn_user_user_k50.joblib
+│   ├── static/
+│   │   └── style.css
+│   ├── templates/
+│   │   └── index.html
 │   ├── main.py
 │   ├── model_loader.py
 │   └── recommendation.py
 │
 ├── notebook/
 │   ├── models/
-│   ├── mlruns/
+│   ├── jalon1.ipynb
 │   ├── jalon2_VF.ipynb
+│   ├── jalon3.ipynb
+│   ├── jalon4.ipynb
 │   └── mlflow.db
 │
 ├── tests/
@@ -48,6 +54,8 @@ projet-musical-IA/
 └── .gitignore
 ```
 
+Les dossiers `data/` et `dataset/` contiennent les données utilisées pour le projet. Ils sont conservés localement et ne sont pas envoyés sur GitHub.
+
 ## 4. Modèle de recommandation
 
 Le système utilise l'approche KNN User-User.
@@ -56,19 +64,19 @@ Le fonctionnement général est le suivant :
 
 1. L'utilisateur fournit une liste de chansons.
 2. Le système recherche ces chansons dans son catalogue.
-3. Un profil utilisateur est construit à partir des chansons reconnues.
-4. Le modèle KNN recherche les 50 utilisateurs les plus similaires.
-5. Les chansons écoutées par ces utilisateurs sont utilisées pour calculer des scores de recommandation.
+3. Un profil utilisateur est créé à partir des chansons reconnues.
+4. Le modèle recherche les 50 utilisateurs les plus similaires.
+5. Les chansons écoutées par ces utilisateurs sont utilisées pour calculer des scores.
 6. Les chansons déjà présentes dans le profil sont exclues.
 7. Les 10 meilleures recommandations sont retournées.
 
-Le modèle sauvegardé est situé dans `app/models/knn_user_user_k50.joblib`.
+Le modèle sauvegardé se trouve dans `app/models/knn_user_user_k50.joblib`.
 
-Les scores retournés servent à classer les recommandations. Ils ne représentent pas des probabilités.
+Les scores servent à classer les recommandations et ne représentent pas des probabilités.
 
 ## 5. Suivi des expériences avec MLflow
 
-MLflow est utilisé pour assurer la traçabilité des expériences et du modèle entraîné.
+MLflow est utilisé pour suivre les expériences et conserver les informations sur les modèles entraînés.
 
 L'expérience utilisée est :
 
@@ -82,15 +90,15 @@ La base de données MLflow utilisée est située dans :
 
 `notebook/mlflow.db`
 
-Pour consulter l'interface MLflow depuis la racine du projet :
+Pour ouvrir l'interface MLflow depuis la racine du projet :
 
 ```powershell
-.\.venv\Scripts\mlflow.exe ui --backend-store-uri "sqlite:///D:/projet-musical-IA/notebook/mlflow.db" --host 127.0.0.1 --port 5000
+.\.venv\Scripts\mlflow.exe ui --backend-store-uri "sqlite:///D:/projet-musical-IA/notebook/mlflow.db" --host 127.0.0.1 --port 5001
 ```
 
 L'interface est ensuite accessible à l'adresse :
 
-`http://127.0.0.1:5000`
+`http://127.0.0.1:5001`
 
 ## 6. Installation et lancement avec Docker
 
@@ -118,13 +126,13 @@ docker run -d -p 5000:5000 --name api-musicale recommandation-musicale
 docker ps
 ```
 
-Consulter les journaux :
+Pour consulter les journaux du conteneur :
 
 ```powershell
 docker logs api-musicale
 ```
 
-L'API est accessible à :
+L'application est accessible à l'adresse :
 
 `http://127.0.0.1:5000`
 
@@ -150,23 +158,23 @@ docker rm -f api-musicale
 
 ### GET /
 
-Vérifie que l'API fonctionne.
+Affiche l'interface web MelodyMatch.
 
 URL :
 
 `http://127.0.0.1:5000/`
 
-Réponse attendue :
+### GET /health
 
-```json
-{
-  "message": "API de recommandation musicale opérationnelle"
-}
-```
+Permet de vérifier si l'API fonctionne correctement.
+
+URL :
+
+`http://127.0.0.1:5000/health`
 
 ### POST /recommander
 
-Génère des recommandations musicales à partir d'une liste de chansons.
+Permet de générer des recommandations à partir d'une liste de chansons.
 
 URL :
 
@@ -209,11 +217,11 @@ Exemple de réponse :
 }
 ```
 
-La réponse complète contient jusqu'à 10 recommandations.
+La réponse peut contenir jusqu'à 10 recommandations.
 
 ## 8. Tests
 
-Les tests automatisés sont situés dans le répertoire `tests/`.
+Les tests automatisés se trouvent dans le dossier `tests/`.
 
 Pour les exécuter depuis la racine du projet :
 
@@ -224,7 +232,7 @@ python -m unittest discover -s tests -v
 Les tests vérifient notamment :
 
 - Le fonctionnement de la route d'accueil.
-- La génération de recommandations avec un profil valide.
+- La génération de recommandations.
 - La gestion des chansons reconnues et introuvables.
 - Le comportement lorsqu'aucune chanson n'est reconnue.
 - La validation d'une liste vide.
@@ -236,5 +244,5 @@ L'API a également été testée avec Postman dans le conteneur Docker.
 - Les chansons fournies doivent correspondre au catalogue utilisé par le modèle.
 - La reconnaissance repose sur le titre et le nom de l'artiste.
 - Les recommandations dépendent des habitudes d'écoute présentes dans le jeu de données.
-- Le système ne possède pas encore de mécanisme de mise à jour automatique du modèle.
-- Les scores de recommandation sont des scores de classement et non des probabilités de préférence.
+- Le modèle ne possède pas de mécanisme de mise à jour automatique.
+- Les scores de recommandation servent à classer les chansons et ne représentent pas des probabilités de préférence.
