@@ -28,7 +28,7 @@ The training notebook constructs a sparse user–song matrix from listening coun
 
 - [Modeling notebook](notebook/jalon2_VF.ipynb)
 - [KNN comparison results](notebook/comparaison_knn.csv)
-- [MLflow / DagsHub experiment setup](https://github.com/JacoBeaudry/projet-musical-IA-mlflow)
+- [MLflow / DagsHub experiment setup](https://github.com/JacoBeaudry/MelodyMatch-MLflow)
 
 The final application loads a serialized model at startup; it does not need to retrain the model for each request.
 
@@ -37,8 +37,8 @@ The final application loads a serialized model at startup; it does not need to r
 Requires Docker and Git. The application and serialized model are included in the repository; the raw training datasets are not.
 
 ```bash
-git clone https://github.com/JacoBeaudry/projet-musical-IA.git
-cd projet-musical-IA
+git clone https://github.com/JacoBeaudry/MelodyMatch.git
+cd MelodyMatch
 docker build -t melodymatch .
 docker run --rm -p 127.0.0.1:5000:5000 melodymatch
 ```
