@@ -1,190 +1,61 @@
-# Système de recommandation musicale
+# MelodyMatch — Music Recommendation System
 
-## 1. Présentation du projet
+A machine learning application that recommends songs based on a user's listening preferences. Enter songs and artists through the web interface or REST API to receive up to 10 personalized recommendations.
 
-Ce projet consiste à développer un système de recommandation musicale basé sur les habitudes d'écoute des utilisateurs.
+This academic project at Collège La Cité covers the full development process, from data preparation and model evaluation to application development, testing and local deployment with Docker.
 
-Le système utilise un modèle de Machine Learning afin de trouver des utilisateurs ayant des goûts musicaux similaires et de recommander des chansons qui pourraient les intéresser.
+**Tech stack:** Python · scikit-learn · Pandas · NumPy · SciPy · Flask · MLflow · Docker · Gunicorn · RapidFuzz
 
-Le modèle retenu est **KNN User-User**, avec `k=50`.
+## My contribution
 
-## 2. Technologies utilisées
+I led and implemented the technical work, including data exploration and preprocessing, model development and evaluation, MLflow experiment tracking, API and web interface development, Docker containerization and testing. The project was presented as a team.
 
-- **Python** : développement du projet et traitement des données
-- **Pandas / NumPy** : manipulation des données
-- **Scikit-learn** : entraînement du modèle KNN
-- **SciPy** : gestion des matrices creuses
-- **Joblib** : sauvegarde et chargement du modèle
-- **MLflow** : suivi des expériences
-- **Flask** : développement de l'API
-- **Gunicorn** : serveur WSGI
-- **Docker** : conteneurisation de l'application
-- **Postman** : tests de l'API
+## How it works
 
-## 3. Structure du projet
+MelodyMatch uses user-based collaborative filtering with a K-Nearest Neighbors (KNN) model configured with 50 neighbors and cosine distance.
 
-```text
-projet-musical-IA/
-│
-├── app/
-│   ├── models/
-│   │   └── knn_user_user_k50.joblib
-│   ├── static/
-│   │   └── style.css
-│   ├── templates/
-│   │   └── index.html
-│   ├── main.py
-│   ├── model_loader.py
-│   └── recommendation.py
-│
-├── notebook/
-│   ├── models/
-│   ├── jalon1.ipynb
-│   ├── jalon2_VF.ipynb
-│   ├── jalon3.ipynb
-│   ├── jalon4.ipynb
-│   └── mlflow.db
-│
-├── tests/
-│   └── test_api.py
-│
-├── Dockerfile
-├── requirements.txt
-├── README.md
-└── .gitignore
+1. Match the submitted song titles and artists against the model's catalog using normalized text and fuzzy matching.
+2. Build a sparse user profile from the recognized songs.
+3. Find similar listeners in the training data.
+4. Rank unseen songs by similarity-weighted listening frequency.
+5. Return up to 10 recommendations, limited to two songs per artist.
+
+Unrecognized songs are reported separately. Recommendation scores are ranking values, not probabilities.
+
+## Model development and evaluation
+
+The training notebook constructs a sparse user–song matrix from listening counts and reserves a portion of each user's listening history for evaluation. Different neighborhood sizes were explored using Precision@10 and Recall@10.
+
+- [Modeling notebook](notebook/jalon2_VF.ipynb)
+- [KNN comparison results](notebook/comparaison_knn.csv)
+- [MLflow / DagsHub experiment setup](https://github.com/JacoBeaudry/projet-musical-IA-mlflow)
+
+The final application loads a serialized model at startup; it does not need to retrain the model for each request.
+
+## Run locally with Docker
+
+Requires Docker and Git. The application and serialized model are included in the repository; the raw training datasets are not.
+
+```bash
+git clone https://github.com/JacoBeaudry/projet-musical-IA.git
+cd projet-musical-IA
+docker build -t melodymatch .
+docker run --rm -p 127.0.0.1:5000:5000 melodymatch
 ```
 
-Les dossiers `data/` et `dataset/` contiennent les données utilisées pour le projet. Ils sont conservés localement et ne sont pas envoyés sur GitHub.
+Open [http://localhost:5000](http://localhost:5000) to use the web interface.
 
-## 4. Modèle de recommandation
+The Docker image uses Python 3.12 and serves Flask through Gunicorn. This project was deployed locally in Docker, not to a public cloud service.
 
-Le système utilise l'approche KNN User-User.
+## API
 
-Le fonctionnement général est le suivant :
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/` | Web interface |
+| GET | `/health` | Application health check |
+| POST | `/recommander` | Generate recommendations from a song list |
 
-1. L'utilisateur fournit une liste de chansons.
-2. Le système recherche ces chansons dans son catalogue.
-3. Un profil utilisateur est créé à partir des chansons reconnues.
-4. Le modèle recherche les 50 utilisateurs les plus similaires.
-5. Les chansons écoutées par ces utilisateurs sont utilisées pour calculer des scores.
-6. Les chansons déjà présentes dans le profil sont exclues.
-7. Les 10 meilleures recommandations sont retournées.
-
-Le modèle sauvegardé se trouve dans `app/models/knn_user_user_k50.joblib`.
-
-Les scores servent à classer les recommandations et ne représentent pas des probabilités.
-
-## 5. Suivi des expériences avec MLflow
-
-MLflow est utilisé pour suivre les expériences et conserver les informations sur les modèles entraînés.
-
-L'expérience utilisée est :
-
-`Recommandation musicale - Deploiement`
-
-Le modèle final est enregistré sous le nom :
-
-`Modele_KNN_User_User_Serialise`
-
-La base de données MLflow utilisée est située dans :
-
-`notebook/mlflow.db`
-
-Pour ouvrir l'interface MLflow depuis la racine du projet :
-
-```powershell
-.\.venv\Scripts\mlflow.exe ui --backend-store-uri "sqlite:///D:/projet-musical-IA/notebook/mlflow.db" --host 127.0.0.1 --port 5001
-```
-
-L'interface est ensuite accessible à l'adresse :
-
-`http://127.0.0.1:5001`
-
-## 6. Installation et lancement avec Docker
-
-### Prérequis
-
-- Docker Desktop installé et fonctionnel.
-
-### Construire l'image Docker
-
-Depuis le répertoire principal du projet :
-
-```powershell
-docker build -t recommandation-musicale .
-```
-
-### Démarrer le conteneur
-
-```powershell
-docker run -d -p 5000:5000 --name api-musicale recommandation-musicale
-```
-
-### Vérifier le fonctionnement
-
-```powershell
-docker ps
-```
-
-Pour consulter les journaux du conteneur :
-
-```powershell
-docker logs api-musicale
-```
-
-L'application est accessible à l'adresse :
-
-`http://127.0.0.1:5000`
-
-### Arrêter le conteneur
-
-```powershell
-docker stop api-musicale
-```
-
-### Redémarrer le conteneur
-
-```powershell
-docker start api-musicale
-```
-
-### Supprimer le conteneur
-
-```powershell
-docker rm -f api-musicale
-```
-
-## 7. Endpoints de l'API
-
-### GET /
-
-Affiche l'interface web MelodyMatch.
-
-URL :
-
-`http://127.0.0.1:5000/`
-
-### GET /health
-
-Permet de vérifier si l'API fonctionne correctement.
-
-URL :
-
-`http://127.0.0.1:5000/health`
-
-### POST /recommander
-
-Permet de générer des recommandations à partir d'une liste de chansons.
-
-URL :
-
-`http://127.0.0.1:5000/recommander`
-
-Méthode : `POST`
-
-Format : `JSON`
-
-Exemple de requête :
+Example request to `POST /recommander`:
 
 ```json
 {
@@ -197,17 +68,17 @@ Exemple de requête :
 }
 ```
 
-Exemple de réponse :
+Example response structure (illustrative):
 
 ```json
 {
-  "chansons_introuvables": [],
   "chansons_reconnues": [
     "Baby — Justin Bieber",
     "Gasolina — Daddy Yankee",
     "Danza Kuduro — Don Omar",
     "Tití Me Preguntó — Bad Bunny"
   ],
+  "chansons_introuvables": [],
   "recommandations": [
     {
       "chanson": "Moscow Mule — Bad Bunny",
@@ -217,32 +88,40 @@ Exemple de réponse :
 }
 ```
 
-La réponse peut contenir jusqu'à 10 recommandations.
+The actual response returns up to 10 recommendations and identifies recognized and unrecognized input songs. Invalid or entirely unrecognized profiles return HTTP 400.
 
-## 8. Tests
+## Testing
 
-Les tests automatisés se trouvent dans le dossier `tests/`.
+The automated tests cover the home page, valid recommendation requests, partially recognized profiles, unknown songs and empty input. API requests were also tested with Postman.
 
-Pour les exécuter depuis la racine du projet :
+To run the tests in the image:
 
-```powershell
-python -m unittest discover -s tests -v
+```bash
+docker run --rm -v "${PWD}/tests:/app/tests" --entrypoint python melodymatch -m unittest discover -s tests -v
 ```
 
-Les tests vérifient notamment :
+Alternatively, install the dependencies in a Python environment and run `python -m unittest discover -s tests -v` from the repository root.
 
-- Le fonctionnement de la route d'accueil.
-- La génération de recommandations.
-- La gestion des chansons reconnues et introuvables.
-- Le comportement lorsqu'aucune chanson n'est reconnue.
-- La validation d'une liste vide.
+## Repository structure
 
-L'API a également été testée avec Postman dans le conteneur Docker.
+```text
+app/
+  main.py                  Flask routes
+  recommendation.py        Song matching and ranking
+  model_loader.py          Serialized model loading
+  models/                  Trained model artifact
+  templates/               Web interface
+  static/                  Stylesheet
+notebook/                  Data exploration and model experiments
+tests/                     Automated API tests
+Dockerfile                 Container configuration
+requirements.txt           Application dependencies
+```
 
-## 9. Limitations
+## Limitations
 
-- Les chansons fournies doivent correspondre au catalogue utilisé par le modèle.
-- La reconnaissance repose sur le titre et le nom de l'artiste.
-- Les recommandations dépendent des habitudes d'écoute présentes dans le jeu de données.
-- Le modèle ne possède pas de mécanisme de mise à jour automatique.
-- Les scores de recommandation servent à classer les chansons et ne représentent pas des probabilités de préférence.
+- Recommendations depend on the songs and listening histories represented in the training catalog.
+- Unseen or ambiguous song titles may not be recognized.
+- The model is static; new listening data requires retraining.
+- Reproducing training requires the original dataset, which is not included. The local MLflow database and machine-specific paths used in the notebook are also not distributed.
+- The web interface and API field names are in French.
